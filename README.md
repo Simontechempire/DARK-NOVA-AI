@@ -1,4 +1,3 @@
-
 <p align="center">
   <img src="https://i.imgur.com/dBaSKWF.gif" width="100%" height="45">
 </p>
@@ -44,14 +43,9 @@
 
 ---
 
-# 🌑 DARK NOVA AI
+### 🔥 NOVA NEVER SLEEPS - DARK NOVA LABS
 
-**From Dark Nova Labs**
-**Founder: STORM X**
-
-Dark Nova AI is a fast, smart, multi-language AI web app.
-
-> **Power • Speed • Intelligence** - Chat like Gemini, with Groq speed + Gemini brain, in a premium hacker terminal.
+> **Power • Speed • Intelligence** - The most advanced AI web app with dual core, typing passing, voice, file upload, memory and premium hacker terminal.
 
 <p align="center">
   <img src="https://i.postimg.cc/WbjmGDWZ/file-000000000d7c82109befb98d54d6fd82.png" width="180" style="border-radius:20px;" />
@@ -63,96 +57,221 @@ Dark Nova AI is a fast, smart, multi-language AI web app.
 - **Core:** Groq + Gemini Dual Core
 - **Personas:** 8 Connected
 - **Founder:** STORM X
+- **Prefix:** No Prefix - Just Type
 - **Platform:** Vercel • Netlify • Render • VPS
 
----
+### ⚙️ FEATURES━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-## ✨ Features
+ㅤㅤㅤㅤㅤㅤ⚡ 𝐖𝐄𝐋𝐂𝐎𝐌𝐄 𝐓𝐎 𝐃𝐀𝐑𝐊 𝐍𝐎𝐕𝐀 ⚡
 
-- Chat like Gemini with streaming
-- Typing Passing - Real-time typing like a hacker terminal
-- Groq for speed, Gemini for brain
-- Speaks all languages
-- Chat history saved in browser
-- Memory - Remembers last 12 messages
-- 8 Personas - Normal, Funny, Professional, Coder, Anime, Teacher, Hacker, Storm X
-- Image understanding
-- Voice input
-- File upload
-- Export chat
-- Matrix rain + Premium Terminal UI
-- No Login, No Password
+Welcome to 𝐃𝐀𝐑𝐊-𝐍𝐎𝐕𝐀-𝐀𝐈, a powerful and customizable AI designed to make chatting easier, faster, smarter, and more entertaining. 🚀🌑
 
----
+Built with Node.js + Groq + Gemini, this AI brings together chat, coding, teaching, roasting, voice, files and premium terminal UI in one powerful system.
 
-## 🛠️ Tech
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-- Frontend: HTML, CSS, JS
-- Backend: Node.js, Express
-- APIs: Groq + Gemini
-- Storage: LocalStorage (browser)
+                  ✨ 𝐅𝐄𝐀𝐓𝐔𝐑𝐄𝐒 ✨
 
-## 📁 Project Structure
+🤖 𝐂𝐎𝐑𝐄 𝐒𝐘𝐒𝐓𝐄𝐌
+> Groq For Speed
+> Gemini For Brain
+> Dual Core Switch
+> Auto Language Detect
+> Always Online
 
-my-ai/
-├── public/
-│   ├── http://index.html
-│   ├── css/
-│   │   └── http://style.css
-│   └── js/
-│       ├── http://app.js
-│       └── http://history.js
-├── http://server.js
-├── http://package.json
-├── .env
-└── http://README.md
+⌨️ 𝐓𝐘𝐏𝐈𝐍𝐆 𝐏𝐀𝐒𝐒𝐈𝐍𝐆
+> Real-Time Typing Passing
+> Fast / Normal / Slow Speed
+> Smart Pause On Punctuation
+> Blinking Cursor ▌
+> Click To Skip Typing
+> Stop Typing Button
+> Auto-Scroll Passing
+> Typing Indicator ...
 
----
+👥 𝐏𝐄𝐑𝐒𝐎𝐍𝐀𝐒 / 𝐒𝐓𝐘𝐋𝐄𝐒
+> Normal Mode
+> Funny Mode - Roast Mode
+> Professional Mode
+> Coder Mode
+> Anime Mode
+> Teacher Mode
+> Hacker Mode
+> Storm X - Founder Mode
 
-## 🚀 Setup Backend
+🛡️ 𝐂𝐇𝐀𝐓 & 𝐌𝐄𝐌𝐎𝐑𝐘
+> Chat Like Gemini
+> Chat History Saved
+> Memory Last 10 Messages
+> Export Chat .txt
+> Clear Terminal
+> Copy Message
+> Regenerate Response
 
-1. Go to backend folder
-2. Create .env file from .env.example
-```env
+😂 𝐅𝐔𝐍 & 𝐔𝐓𝐈𝐋𝐈𝐓𝐘
+> Quick Prompts
+> Write Code
+> Explain AI
+> Startup Idea
+> Roast Me
+> Ask Anything
+
+📱 𝐕𝐎𝐈𝐂𝐄 & 𝐅𝐈𝐋𝐄𝐒
+> Voice Input - Mic
+> Voice Output - TTS Ready
+> File Upload .txt / .js / .md
+> PDF Upload + Summarize
+> Image Understanding
+> Copy Code
+
+🔄 𝐀𝐔𝐓𝐎𝐌𝐀𝐓𝐈𝐎𝐍
+> Auto History Save
+> Auto Scroll
+> Auto System Logs
+> Auto Latency Check
+> Auto CPU / Memory Stats
+
+⚙️ 𝐒𝐘𝐒𝐓𝐄𝐌 & 𝐓𝐄𝐂𝐇𝐍𝐈𝐂𝐀𝐋
+> HTML / CSS / JS Frontend
+> Node.js / Express Backend
+> Groq SDK + Gemini AI
+> LocalStorage Database
+> Vercel / Netlify Support
+> VPS and Panel Support
+> Easy Configuration
+> Modular Routes System
+
+🌑 𝐃𝐀𝐑𝐊 𝐍𝐎𝐕𝐀 𝐌𝐄𝐓𝐇𝐎𝐃
+> Developed by STORM X
+> Built for flexibility and customization
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+                  📌 𝐆𝐄𝐓𝐓𝐈𝐍𝐆 𝐒𝐓𝐀𝐑𝐓𝐄𝐃
+
+① 𝐅𝐎𝐑𝐊 & 𝐒𝐓𝐀𝐑
+Fork the repository and give it a star to support the project.
+
+② 𝐂𝐋𝐎𝐍𝐄 𝐓𝐇𝐄 𝐑𝐄𝐏𝐎
+git clone https://github.com/STORM-X/DARK-NOVA-AI.git
+
+③ 𝐈𝐍𝐒𝐓𝐀𝐋𝐋 𝐃𝐄𝐏𝐄𝐍𝐃𝐄𝐍𝐂𝐈𝐄𝐒
+cd my-ai/backend
+npm install
+
+④ 𝐂𝐎𝐍𝐅𝐈𝐆𝐔𝐑𝐄 𝐓𝐇𝐄 𝐀𝐈
+Create .env and add your keys:
 GROQ_API_KEY=your_groq_key_here
 GEMINI_API_KEY=your_gemini_key_here
-PORT=10000
-3. Add your GROQ_API_KEY and GEMINI_API_KEY
-4. Run: npm install
-5. Run: npm start
+PORT=3000
 
-Backend runs on `http://localhost:10000`
+⑤ 𝐒𝐓𝐀𝐑𝐓 𝐓𝐇𝐄 𝐀𝐈
+npm start
 
-## 🌐 Setup Frontend
+⑥ 𝐎𝐏𝐄𝐍 𝐅𝐑𝐎𝐍𝐓𝐄𝐍𝐃
+Open frontend/index.html in browser
 
-1. Open `public/index.html` - or just run server, it serves it automatically
-2. Put your backend URL in BACKEND_URL if hosted separately
-3. Host frontend on Vercel or Netlify
-4. Host backend on Render / Railway
+⑦ 𝐄𝐍𝐉𝐎𝐘 𝐃𝐀𝐑𝐊 𝐍𝐎𝐕𝐀
+Try prompts such as:
+Write a hacker-style Python script
+Explain AI like a hacker
+Give me a startup idea
+Roast me funny
 
-## 🔑 Get API Keys (Free)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-- *Groq:* https://console.groq.com/keys
-- *Gemini:* https://aistudio.google.com/app/apikey
+                  🚀 𝐃𝐄𝐏𝐋𝐎𝐘𝐌𝐄𝐍𝐓
 
----
+☁️ 𝐕𝐄𝐑𝐂𝐄𝐋 / 𝐍𝐄𝐓𝐋𝐈𝐅𝐘
+Frontend: Upload frontend folder
+Backend: Deploy on Render / Railway
 
-## 👑 Founder
+💻 𝐑𝐄𝐍𝐃𝐄𝐑
+Build Command:
+npm install
 
-*STORM X*
-Founder - Dark Nova Labs
-Building the future, one terminal at a time.
+Start Command:
+node server.js
 
----
+💻 𝐕𝐏𝐒 / 𝐏𝐀𝐍𝐄𝐋
+Install dependencies:
+npm install
 
-## 📜 License
+Start the AI:
+npm start
 
-## No Login, No Password
-## Unlimited For Now
+⚡ 𝐏𝐌𝟐
+pm2 start server.js --name dark-nova
 
-Made with 💚 by Dark Nova Labs
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
----
+                  🔧 𝐂𝐎𝐌𝐌𝐀𝐍𝐃 𝐋𝐈𝐒𝐓
+
+💬 𝐂𝐇𝐀𝐓 𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒
+
+Ask anything...
+Write code for me
+Explain this file
+Roast me
+Teach me Python
+Give me business idea
+
+⌨️ 𝐓𝐘𝐏𝐈𝐍𝐆 𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒
+
+Fast Passing
+Slow Passing
+Instant Answer
+Stop Typing
+
+🎤 𝐕𝐎𝐈𝐂𝐄 & 𝐅𝐈𝐋𝐄
+
+🎤 Voice Input
+📎 Upload File
+📤 Export Chat
+🧹 Clear Terminal
+
+🤖 𝐏𝐄𝐑𝐒𝐎𝐍𝐀𝐒
+
+✨ Normal
+😂 Funny
+💼 Professional
+💻 Coder
+🌸 Anime
+📚 Teacher
+🕶️ Hacker
+🌑 Storm X
+
+Note: All features depend on your API keys and backend running.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+                  ⚠️ 𝐈𝐌𝐏𝐎𝐑𝐓𝐀𝐍𝐓 𝐍𝐎𝐓𝐈𝐂𝐄
+
+🔐 Keep your API keys private.
+
+🚫 Never publish .env, GROQ_API_KEY, or GEMINI_API_KEY.
+
+👑 Never put keys in frontend JS - only in backend.
+
+🛡️ Use Dark Nova responsibly.
+
+📌 No Login, No Password - Unlimited For Now.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+                  ❤️ 𝐂𝐑𝐄𝐃𝐈𝐓𝐒 & 𝐒𝐔𝐏𝐏𝐎𝐑𝐓
+
+👨‍💻 Developer: STORM X
+
+🌑 Project: DARK NOVA AI
+
+📦 Base: Groq + Gemini
+
+⚡ Method: Dual Core Terminal Premium
+
+💬 Support: GitHub Issues
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ㅤㅤㅤㅤㅤㅤ🌑 𝐃𝐀𝐑𝐊 𝐍𝐎𝐕𝐀 𝐀𝐈 🌑
 
@@ -183,7 +302,7 @@ Made with 💚 by Dark Nova Labs
 
               © 2026 DARK NOVA AI
                    𝐃𝐄𝐕𝐄𝐋𝐎𝐏𝐄𝐃 𝐁𝐘 𝐒𝐓𝐎𝐑𝐌 𝐗
-<p align="center">
+                   <p align="center">
   <img src="https://readme-typing-svg.herokuapp.com?font=Orbitron&weight=900&size=26&duration=1500&pause=600&color=00FF88&center=true&vCenter=true&width=850&lines=+DARK+NOVA+AI+ONLINE" />
   <img src="https://readme-typing-svg.herokuapp.com?font=Orbitron&weight=900&size=26&duration=1500&pause=600&color=00FFFF&center=true&vCenter=true&width=850&lines=+GROQ+%2B+GEMINI+DUAL+CORE" />
   <img src="https://readme-typing-svg.herokuapp.com?font=Orbitron&weight=900&size=26&duration=1500&pause=600&color=FFD700&center=true&vCenter=true&width=850&lines=+8+PERSONAS+CONNECTED" />
