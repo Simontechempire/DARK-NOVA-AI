@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import pdfParse from "pdf-parse";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -106,8 +107,19 @@ app.post("/api/chat", async (req, res) => {
   }
   if (attachment && (typeof attachment !== "object" ||
       (attachment.text && typeof attachment.text !== "string") ||
-      (attachment.image && (typeof attachment.image !== "string" || attachment.image.length > 8_000_000)))) {
+      (attachment.image && (typeof attachment.image !== "string" || attachment.image.length > 8_000_000)) ||
+      (attachment.pdf && (typeof attachment.pdf !== "string" || attachment.pdf.length > 7_000_000)))) {
     return res.status(400).json({ error: "Invalid attachment." });
+  }
+  if (attachment?.pdf) {
+    try {
+      const parsed = await pdfParse(Buffer.from(attachment.pdf, "base64"));
+      attachment.text = [attachment.text || "", parsed.text || ""].filter(Boolean).join("\\n");
+      delete attachment.pdf;
+      if (!attachment.text.trim()) return res.status(400).json({ error: "No readable text was found in that PDF." });
+    } catch {
+      return res.status(400).json({ error: "Could not read this PDF. Try a text-based PDF." });
+    }
   }
   const available = {
     groq: Boolean(process.env.GROQ_API_KEY),
@@ -127,7 +139,7 @@ app.post("/api/chat", async (req, res) => {
   });
   res.flushHeaders?.();
   const controller = new AbortController();
-  req.on("close", () => controller.abort());
+  res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   let completed = false;
   for (const provider of order) {
     if (!available[provider]) continue;
