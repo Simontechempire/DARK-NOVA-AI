@@ -1,0 +1,6 @@
+# Dark Nova AI - Protect Keys
+node_modules/
+.env
+.env.local
+*.log
+.DS_Store
