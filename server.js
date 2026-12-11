@@ -109,7 +109,7 @@ async function streamProvider(provider, model, messages, style, attachment, res,
     if (attachment?.text) conversation.push({ role: "user", content: "Attached file content:\n" + attachment.text.slice(0, 30000) });
     body = { model, stream: true, temperature: 0.7, messages: conversation };
   } else {
-    url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     headers["x-goog-api-key"] = process.env.GEMINI_API_KEY;
     const contents = messages.map((m, index) => ({
       role: m.role === "assistant" ? "model" : "user",
@@ -124,7 +124,14 @@ async function streamProvider(provider, model, messages, style, attachment, res,
     const detail = (await upstream.text()).slice(0, 700);
     throw new Error(`${provider.toUpperCase()} model "${model}" returned HTTP ${upstream.status}: ${detail}`);
   }
-  if (!upstream.body) throw new Error(`${provider.toUpperCase()} returned an empty response.`);
+  if (provider === "gemini") {
+    const data = await upstream.json();
+    const generated = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || "";
+    if (!generated) throw new Error("Gemini returned no text. Check whether the prompt was blocked or the model is available.");
+    sendEvent(res, { text: generated });
+    return;
+  }
+  if (!upstream.body) throw new Error("Groq returned an empty response.");
   const reader = upstream.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
