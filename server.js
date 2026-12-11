@@ -30,12 +30,57 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
 app.use(express.json({ limit: "12mb" }));
 app.use("/api/", rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 
+const MODEL_PREFERENCES = {
+  groq: ["openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+  gemini: ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash"]
+};
+
+async function providerFetch(url, options = {}) {
+  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(25000) });
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw: raw.slice(0, 500) }; }
+  if (!response.ok) {
+    const message = data?.error?.message || data?.message || data?.raw || response.statusText;
+    throw new Error(`HTTP ${response.status}: ${String(message).slice(0, 500)}`);
+  }
+  return data;
+}
+
+async function resolveModel(provider) {
+  if (provider === "groq") {
+    const key = process.env.GROQ_API_KEY;
+    if (!key) throw new Error("GROQ_API_KEY is missing in Render Environment.");
+    const data = await providerFetch("https://api.groq.com/openai/v1/models", {
+      headers: { Authorization: `Bearer ${key}` }
+    });
+    const models = (data.data || []).map(item => item.id).filter(Boolean);
+    const selected = MODEL_PREFERENCES.groq.find(id => models.includes(id)) || models[0];
+    if (!selected) throw new Error("Groq returned no available chat models for this API key.");
+    return selected;
+  }
+
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("GEMINI_API_KEY is missing in Render Environment.");
+  const data = await providerFetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", {
+    headers: { "x-goog-api-key": key }
+  });
+  const models = (data.models || [])
+    .filter(item => (item.supportedGenerationMethods || []).includes("streamGenerateContent") ||
+                    (item.supportedGenerationMethods || []).includes("generateContent"))
+    .map(item => String(item.name || "").replace(/^models\//, ""))
+    .filter(Boolean);
+  const selected = MODEL_PREFERENCES.gemini.find(id => models.includes(id)) || models[0];
+  if (!selected) throw new Error("Gemini returned no models that support text generation for this API key.");
+  return selected;
+}
+
 app.get("/api/health", (_req, res) => res.json({
-  name: "DARK NOVA AI", version: "2.0.0", status: "online",
+  name: "DARK NOVA AI", version: "2.1.0", status: "online",
   providers: { groq: Boolean(process.env.GROQ_API_KEY), gemini: Boolean(process.env.GEMINI_API_KEY) }
 }));
 
-function sendEvent(res, payload) { res.write(`data: ${JSON.stringify(payload)}\n\n`); }
+function sendEvent(res, payload) { res.write(`data: ${JSON.stringify(payload)}\\n\\n`); }
 function cleanMessages(input) {
   if (!Array.isArray(input)) return [];
   return input.slice(-20).filter(m =>
@@ -50,35 +95,36 @@ function parseSseLine(line, provider) {
   try {
     const data = JSON.parse(raw);
     if (provider === "groq") return data.choices?.[0]?.delta?.content || "";
-    return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+    return data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || "";
   } catch { return ""; }
 }
-async function streamProvider(provider, messages, style, attachment, res, signal) {
-  const system = SYSTEM + "\n" + (PERSONAS[style] || PERSONAS.normal);
+
+async function streamProvider(provider, model, messages, style, attachment, res, signal) {
+  const system = SYSTEM + "\\n" + (PERSONAS[style] || PERSONAS.normal);
   let url, headers = { "Content-Type": "application/json" }, body;
   if (provider === "groq") {
-    if (!process.env.GROQ_API_KEY) throw new Error("Groq API key is not configured.");
-    url = "https://api.groq.com/openai/v1/chat/completions";
     headers.Authorization = `Bearer ${process.env.GROQ_API_KEY}`;
+    url = "https://api.groq.com/openai/v1/chat/completions";
     const conversation = [{ role: "system", content: system }, ...messages.map(m => ({ role: m.role, content: m.text }))];
-    if (attachment?.text) conversation.push({ role: "user", content: "Attached file content:\n" + attachment.text.slice(0, 30000) });
-    body = { model: "llama-3.3-70b-versatile", stream: true, temperature: 0.7, messages: conversation };
+    if (attachment?.text) conversation.push({ role: "user", content: "Attached file content:\\n" + attachment.text.slice(0, 30000) });
+    body = { model, stream: true, temperature: 0.7, messages: conversation };
   } else {
-    if (!process.env.GEMINI_API_KEY) throw new Error("Gemini API key is not configured.");
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:streamGenerateContent?alt=sse&key=" + encodeURIComponent(process.env.GEMINI_API_KEY);
-    const contents = messages.map((m, i) => ({
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+    headers["x-goog-api-key"] = process.env.GEMINI_API_KEY;
+    const contents = messages.map((m, index) => ({
       role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.text }, ...(i === messages.length - 1 && attachment?.image ? [{ inline_data: { mime_type: attachment.mime, data: attachment.image } }] : [])]
+      parts: [{ text: m.text }, ...(index === messages.length - 1 && attachment?.image ? [{ inline_data: { mime_type: attachment.mime || "image/jpeg", data: attachment.image } }] : [])]
     }));
-    if (attachment?.text) contents[contents.length - 1].parts.push({ text: "Attached file content:\n" + attachment.text.slice(0, 30000) });
+    if (attachment?.text && contents.length) contents[contents.length - 1].parts.push({ text: "Attached file content:\\n" + attachment.text.slice(0, 30000) });
     body = { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.7 } };
   }
+
   const upstream = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal });
   if (!upstream.ok) {
     const detail = (await upstream.text()).slice(0, 700);
-    throw new Error(`${provider.toUpperCase()} request failed (${upstream.status}): ${detail}`);
+    throw new Error(`${provider.toUpperCase()} model "${model}" returned HTTP ${upstream.status}: ${detail}`);
   }
-  if (!upstream.body) throw new Error("AI provider returned an empty response.");
+  if (!upstream.body) throw new Error(`${provider.toUpperCase()} returned an empty response.`);
   const reader = upstream.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -86,7 +132,7 @@ async function streamProvider(provider, messages, style, attachment, res, signal
     const { value, done } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
+    const lines = buffer.split("\\n");
     buffer = lines.pop() || "";
     for (const line of lines) {
       const text = parseSseLine(line.trim(), provider);
@@ -121,16 +167,13 @@ app.post("/api/chat", async (req, res) => {
       return res.status(400).json({ error: "Could not read this PDF. Try a text-based PDF." });
     }
   }
-  const available = {
-    groq: Boolean(process.env.GROQ_API_KEY),
-    gemini: Boolean(process.env.GEMINI_API_KEY)
-  };
-  const order = requested === "auto"
-    ? ["gemini", "groq"].filter(p => available[p])
-    : [requested];
-  if (!order.length || !order.some(p => available[p])) {
-    return res.status(503).json({ error: "No AI provider is configured. Add GROQ_API_KEY or GEMINI_API_KEY to your environment." });
+
+  const available = { groq: Boolean(process.env.GROQ_API_KEY), gemini: Boolean(process.env.GEMINI_API_KEY) };
+  const order = requested === "auto" ? ["gemini", "groq"].filter(provider => available[provider]) : [requested];
+  if (!order.some(provider => available[provider])) {
+    return res.status(503).json({ error: "Selected provider is not configured. Add its API key in Render → Environment." });
   }
+
   res.status(200).set({
     "Content-Type": "text/event-stream; charset=utf-8",
     "Cache-Control": "no-cache, no-transform",
@@ -141,22 +184,26 @@ app.post("/api/chat", async (req, res) => {
   const controller = new AbortController();
   res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   let completed = false;
+  const failures = [];
   for (const provider of order) {
-    if (!available[provider]) continue;
+    if (!available[provider] || controller.signal.aborted) continue;
     try {
-      await streamProvider(provider, messages, style, attachment, res, controller.signal);
-      sendEvent(res, { done: true, provider });
+      const model = await resolveModel(provider);
+      await streamProvider(provider, model, messages, style, attachment, res, controller.signal);
+      sendEvent(res, { done: true, provider, model });
       completed = true;
       break;
     } catch (error) {
       if (controller.signal.aborted) break;
-      if (provider === order[order.length - 1]) sendEvent(res, { error: error.message || "AI provider error." });
+      failures.push(`${provider}: ${error.message || "unknown provider error"}`);
     }
   }
-  if (!completed && !controller.signal.aborted && order.length === 0) sendEvent(res, { error: "No configured AI provider." });
+  if (!completed && !controller.signal.aborted) {
+    sendEvent(res, { error: failures.join(" | ") || "No configured AI provider could complete the request." });
+  }
   if (!res.writableEnded) res.end();
 });
 
 app.use(express.static(path.join(root, "public"), { extensions: ["html"] }));
 app.get("*", (_req, res) => res.sendFile(path.join(root, "public", "index.html")));
-app.listen(PORT, "0.0.0.0", () => console.log(`🌑 DARK NOVA AI v2.0 listening on port ${PORT} | Founder: STORM X`));
+app.listen(PORT, "0.0.0.0", () => console.log(`🌑 DARK NOVA AI v2.1 listening on port ${PORT} | Founder: STORM X`));
