@@ -6,9 +6,9 @@ A responsive AI assistant powered by Groq and Google Gemini. Rebuilt for **STORM
 - Groq + Gemini provider selection and automatic fallback mode.
 - Eight personalities: Normal, Funny, Professional, Coder, Anime, Teacher, Hacker and STORM X.
 - Server-sent event streaming responses.
-- Local conversation history, search, deletion and export-ready browser storage.
+- Local conversation history, search, deletion and TXT export.
 - Voice input (browser support required) and speech output.
-- Text/code and image attachments (Gemini image understanding).
+- Text/code, PDF text extraction and image attachments (Gemini image understanding).
 - Responsive dark interface for mobile and desktop.
 - Health endpoint, request limits, security headers and server-side API keys.
 
