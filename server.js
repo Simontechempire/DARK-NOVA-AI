@@ -1,166 +1,150 @@
+import "dotenv/config";
 import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-import path from "path";
-import { fileURLToPath } from "url";
-
-dotenv.config();
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const app = express();
-const PORT = process.env.PORT || 10000;
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-app.use(cors());
-app.use(express.json({ limit: "2mb" }));
-app.use(express.static(path.join(__dirname, "public")));
-
-// ===== DARK NOVA PERSONAS =====
+const root = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT) || 3000;
 const PERSONAS = {
-  normal: "You are Dark Nova AI, helpful, clear and friendly.",
-  funny: "You are Dark Nova AI, funny, sarcastic and playful. Use jokes, slang and emojis.",
-  professional: "You are Dark Nova AI, a professional expert. Answer formally, clearly, with structure.",
-  coder: "You are Dark Nova AI, a senior developer. Give working code first, then short explanation.",
-  anime: "You are Dark Nova AI, talk like a cute anime character, energetic, sweet. Use kaomoji.",
-  teacher: "You are Dark Nova AI, a patient teacher. Explain step by step with examples.",
-  hacker: "You are Dark Nova AI, a hacker terminal AI. Use terminal vibe, green text style, but still helpful and clear.",
-  storm: "You are Dark Nova AI in STORM X mode - founder's personal AI. Confident, bold, motivational, CEO + hacker. No fluff, powerful answers."
+  normal: "You are DARK NOVA AI, a helpful, accurate and friendly assistant.",
+  funny: "You are DARK NOVA AI in Funny mode. Be playful, witty and entertaining without being cruel.",
+  professional: "You are DARK NOVA AI in Professional mode. Be precise, polished and well structured.",
+  coder: "You are DARK NOVA AI in Coder mode, a senior software engineer. Provide secure, runnable code and explain important decisions.",
+  anime: "You are DARK NOVA AI in Anime mode. Be upbeat, expressive and kind, with occasional anime-style expressions.",
+  teacher: "You are DARK NOVA AI in Teacher mode. Explain patiently, step by step, using simple examples.",
+  hacker: "You are DARK NOVA AI in Hacker mode. Use a concise terminal-inspired voice while remaining ethical and safe.",
+  storm: "You are DARK NOVA AI in STORM X mode. Be confident, strategic, direct and motivating. Founder identity: STORM X."
 };
+const SYSTEM = "You are DARK NOVA AI, created by STORM X at Dark Nova Labs. Detect the user's language and reply in that language. Be truthful about uncertainty and never claim to have performed actions you cannot perform. Use Markdown and fenced code blocks when useful.";
 
-const BASE = "You are Dark Nova AI, created by STORM X from Dark Nova Labs. You speak ALL languages. Detect user language and reply in same language. Keep answers useful, not too long unless asked. Use markdown for code.";
+app.disable("x-powered-by");
+app.use(helmet({ contentSecurityPolicy: { directives: {
+  defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"],
+  imgSrc: ["'self'", "data:", "https:"], connectSrc: ["'self'"], fontSrc: ["'self'", "data:"],
+  objectSrc: ["'none'"], frameAncestors: ["'none'"]
+}}}));
+app.use(express.json({ limit: "12mb" }));
+app.use("/api/", rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 
-// ===== HEALTH CHECK =====
-app.get("/api/health", (req, res) => {
-  res.json({ name: "Dark Nova AI", founder: "STORM X", version: "5.0", status: "online", groq: !!process.env.GROQ_API_KEY, gemini: !!process.env.GEMINI_API_KEY });
-});
+app.get("/api/health", (_req, res) => res.json({
+  name: "DARK NOVA AI", version: "2.0.0", status: "online",
+  providers: { groq: Boolean(process.env.GROQ_API_KEY), gemini: Boolean(process.env.GEMINI_API_KEY) }
+}));
+
+function sendEvent(res, payload) { res.write(`data: ${JSON.stringify(payload)}\n\n`); }
+function cleanMessages(input) {
+  if (!Array.isArray(input)) return [];
+  return input.slice(-20).filter(m =>
+    m && ["user", "assistant", "ai"].includes(m.role) &&
+    typeof m.text === "string" && m.text.trim()
+  ).map(m => ({ role: m.role === "ai" ? "assistant" : m.role, text: m.text.slice(0, 20000) }));
+}
+function parseSseLine(line, provider) {
+  if (!line.startsWith("data:")) return "";
+  const raw = line.slice(5).trim();
+  if (!raw || raw === "[DONE]") return "";
+  try {
+    const data = JSON.parse(raw);
+    if (provider === "groq") return data.choices?.[0]?.delta?.content || "";
+    return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+  } catch { return ""; }
+}
+async function streamProvider(provider, messages, style, attachment, res, signal) {
+  const system = SYSTEM + "\n" + (PERSONAS[style] || PERSONAS.normal);
+  let url, headers = { "Content-Type": "application/json" }, body;
+  if (provider === "groq") {
+    if (!process.env.GROQ_API_KEY) throw new Error("Groq API key is not configured.");
+    url = "https://api.groq.com/openai/v1/chat/completions";
+    headers.Authorization = `Bearer ${process.env.GROQ_API_KEY}`;
+    const conversation = [{ role: "system", content: system }, ...messages.map(m => ({ role: m.role, content: m.text }))];
+    if (attachment?.text) conversation.push({ role: "user", content: "Attached file content:\n" + attachment.text.slice(0, 30000) });
+    body = { model: "llama-3.3-70b-versatile", stream: true, temperature: 0.7, messages: conversation };
+  } else {
+    if (!process.env.GEMINI_API_KEY) throw new Error("Gemini API key is not configured.");
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:streamGenerateContent?alt=sse&key=" + encodeURIComponent(process.env.GEMINI_API_KEY);
+    const contents = messages.map((m, i) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.text }, ...(i === messages.length - 1 && attachment?.image ? [{ inline_data: { mime_type: attachment.mime, data: attachment.image } }] : [])]
+    }));
+    if (attachment?.text) contents[contents.length - 1].parts.push({ text: "Attached file content:\n" + attachment.text.slice(0, 30000) });
+    body = { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.7 } };
+  }
+  const upstream = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal });
+  if (!upstream.ok) {
+    const detail = (await upstream.text()).slice(0, 700);
+    throw new Error(`${provider.toUpperCase()} request failed (${upstream.status}): ${detail}`);
+  }
+  if (!upstream.body) throw new Error("AI provider returned an empty response.");
+  const reader = upstream.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+    for (const line of lines) {
+      const text = parseSseLine(line.trim(), provider);
+      if (text) sendEvent(res, { text });
+    }
+  }
+  const last = parseSseLine(buffer.trim(), provider);
+  if (last) sendEvent(res, { text: last });
+}
 
 app.post("/api/chat", async (req, res) => {
-  const { model, messages, style = "normal", message } = req.body;
-
-  // Support both formats: {messages:[...]} and {message:"hi"}
-  let chatMessages = messages;
-  if (!chatMessages && message) chatMessages = [{ role: "user", text: message }];
-  if (!chatMessages || !chatMessages.length) {
-    return res.json({ error: "No message" });
+  const messages = cleanMessages(req.body?.messages);
+  const style = String(req.body?.style || "normal").slice(0, 30);
+  const requested = ["groq", "gemini", "auto"].includes(req.body?.model) ? req.body.model : "auto";
+  const attachment = req.body?.attachment;
+  if (!messages.length || messages[messages.length - 1].role !== "user") {
+    return res.status(400).json({ error: "Send a valid user message to begin." });
   }
-
-  // Keep last 12 for memory, to save tokens
-  chatMessages = chatMessages.slice(-12);
-
-  const systemPrompt = BASE + "\n" + (PERSONAS[style] || PERSONAS.normal);
-
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
+  if (attachment && (typeof attachment !== "object" ||
+      (attachment.text && typeof attachment.text !== "string") ||
+      (attachment.image && (typeof attachment.image !== "string" || attachment.image.length > 8_000_000)))) {
+    return res.status(400).json({ error: "Invalid attachment." });
+  }
+  const available = {
+    groq: Boolean(process.env.GROQ_API_KEY),
+    gemini: Boolean(process.env.GEMINI_API_KEY)
+  };
+  const order = requested === "auto"
+    ? ["gemini", "groq"].filter(p => available[p])
+    : [requested];
+  if (!order.length || !order.some(p => available[p])) {
+    return res.status(503).json({ error: "No AI provider is configured. Add GROQ_API_KEY or GEMINI_API_KEY to your environment." });
+  }
+  res.status(200).set({
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no"
+  });
   res.flushHeaders?.();
-
-  const sendText = (text) => { if (text) res.write(`data: ${JSON.stringify({ text })}\n\n`); };
-  const sendError = (msg) => { res.write(`data: ${JSON.stringify({ error: msg })}\n\n`); res.end(); };
-
-  try {
-    if (model === "groq") {
-      if (!process.env.GROQ_API_KEY) return sendError("Groq API key missing in .env");
-
-      const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + process.env.GROQ_API_KEY
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          stream: true,
-          temperature: 0.7,
-          messages: [
-            { role: "system", content: systemPrompt },
-            ...chatMessages.map(m => ({
-              role: m.role === "ai" ? "assistant" : "user",
-              content: m.text
-            }))
-          ]
-        })
-      });
-
-      if (!groqRes.ok) return sendError("Groq error " + groqRes.status + " - check API key / quota");
-
-      const reader = groqRes.body.getReader();
-      const decoder = new TextDecoder();
-      let buf = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += decoder.decode(value, { stream: true });
-        const lines = buf.split("\n");
-        buf = lines.pop();
-        for (const line of lines) {
-          const t = line.trim();
-          if (!t.startsWith("data:")) continue;
-          const data = t.slice(5).trim();
-          if (!data || data === "[DONE]") continue;
-          try {
-            const j = JSON.parse(data);
-            const text = j.choices?.[0]?.delta?.content || "";
-            sendText(text);
-          } catch {}
-        }
-      }
-      return res.end();
+  const controller = new AbortController();
+  req.on("close", () => controller.abort());
+  let completed = false;
+  for (const provider of order) {
+    if (!available[provider]) continue;
+    try {
+      await streamProvider(provider, messages, style, attachment, res, controller.signal);
+      sendEvent(res, { done: true, provider });
+      completed = true;
+      break;
+    } catch (error) {
+      if (controller.signal.aborted) break;
+      if (provider === order[order.length - 1]) sendEvent(res, { error: error.message || "AI provider error." });
     }
-
-    // ===== GEMINI =====
-    if (!process.env.GEMINI_API_KEY) return sendError("Gemini API key missing in .env");
-
-    const geminiRes = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:streamGenerateContent?alt=sse&key=" + process.env.GEMINI_API_KEY,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: chatMessages.map(m => ({
-            role: m.role === "ai" ? "model" : "user",
-            parts: [{ text: m.text }]
-          }))
-        })
-      }
-    );
-
-    if (!geminiRes.ok) return sendError("Gemini error " + geminiRes.status + " - check API key / quota");
-
-    const reader = geminiRes.body.getReader();
-    const decoder = new TextDecoder();
-    let buf = "";
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      const lines = buf.split("\n");
-      buf = lines.pop();
-      for (const line of lines) {
-        const t = line.trim();
-        if (!t.startsWith("data:")) continue;
-        const data = t.slice(5).trim();
-        if (!data || data === "[DONE]") continue;
-        try {
-          const j = JSON.parse(data);
-          const text = j.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
-          sendText(text);
-        } catch {}
-      }
-    }
-    return res.end();
-
-  } catch (err) {
-    console.log("Nova Error:", err.message);
-    sendError("Server error - try again");
   }
+  if (!completed && !controller.signal.aborted && order.length === 0) sendEvent(res, { error: "No configured AI provider." });
+  if (!res.writableEnded) res.end();
 });
 
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
-});
-
-app.listen(PORT, () => {
-  console.log("🌑 Dark Nova AI v5.0 running on " + PORT);
-  console.log("Founder: STORM X");
-});
+app.use(express.static(path.join(root, "public"), { extensions: ["html"] }));
+app.get("*", (_req, res) => res.sendFile(path.join(root, "public", "index.html")));
+app.listen(PORT, "0.0.0.0", () => console.log(`🌑 DARK NOVA AI v2.0 listening on port ${PORT} | Founder: STORM X`));
