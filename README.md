@@ -1,4 +1,4 @@
-Here is your re-edited README - same simple content, but in premium WOLF style + your PFP + v5.0:
+
 <p align="center">
   <img src="https://i.imgur.com/dBaSKWF.gif" width="100%" height="45">
 </p>
@@ -190,4 +190,3 @@ Made with 💚 by Dark Nova Labs
   <img src="https://readme-typing-svg.herokuapp.com?font=Orbitron&weight=900&size=26&duration=1500&pause=600&color=FF00FF&center=true&vCenter=true&width=850&lines=+TYPING+PASSING+ENABLED" />
   <img src="https://readme-typing-svg.herokuapp.com?font=Orbitron&weight=900&size=26&duration=1500&pause=600&color=FF0000&center=true&vCenter=true&width=850&lines=+NOVA+NEVER+SLEEPS+🌑" />
 </p>
-
