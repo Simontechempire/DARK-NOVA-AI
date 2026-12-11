@@ -80,7 +80,7 @@ app.get("/api/health", (_req, res) => res.json({
   providers: { groq: Boolean(process.env.GROQ_API_KEY), gemini: Boolean(process.env.GEMINI_API_KEY) }
 }));
 
-function sendEvent(res, payload) { res.write(`data: ${JSON.stringify(payload)}\\n\\n`); }
+function sendEvent(res, payload) { res.write(`data: ${JSON.stringify(payload)}\n\n`); }
 function cleanMessages(input) {
   if (!Array.isArray(input)) return [];
   return input.slice(-20).filter(m =>
@@ -100,13 +100,13 @@ function parseSseLine(line, provider) {
 }
 
 async function streamProvider(provider, model, messages, style, attachment, res, signal) {
-  const system = SYSTEM + "\\n" + (PERSONAS[style] || PERSONAS.normal);
+  const system = SYSTEM + "\n" + (PERSONAS[style] || PERSONAS.normal);
   let url, headers = { "Content-Type": "application/json" }, body;
   if (provider === "groq") {
     headers.Authorization = `Bearer ${process.env.GROQ_API_KEY}`;
     url = "https://api.groq.com/openai/v1/chat/completions";
     const conversation = [{ role: "system", content: system }, ...messages.map(m => ({ role: m.role, content: m.text }))];
-    if (attachment?.text) conversation.push({ role: "user", content: "Attached file content:\\n" + attachment.text.slice(0, 30000) });
+    if (attachment?.text) conversation.push({ role: "user", content: "Attached file content:\n" + attachment.text.slice(0, 30000) });
     body = { model, stream: true, temperature: 0.7, messages: conversation };
   } else {
     url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
@@ -115,7 +115,7 @@ async function streamProvider(provider, model, messages, style, attachment, res,
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: m.text }, ...(index === messages.length - 1 && attachment?.image ? [{ inline_data: { mime_type: attachment.mime || "image/jpeg", data: attachment.image } }] : [])]
     }));
-    if (attachment?.text && contents.length) contents[contents.length - 1].parts.push({ text: "Attached file content:\\n" + attachment.text.slice(0, 30000) });
+    if (attachment?.text && contents.length) contents[contents.length - 1].parts.push({ text: "Attached file content:\n" + attachment.text.slice(0, 30000) });
     body = { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.7 } };
   }
 
@@ -132,7 +132,7 @@ async function streamProvider(provider, model, messages, style, attachment, res,
     const { value, done } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\\n");
+    const lines = buffer.split("\n");
     buffer = lines.pop() || "";
     for (const line of lines) {
       const text = parseSseLine(line.trim(), provider);
@@ -160,7 +160,7 @@ app.post("/api/chat", async (req, res) => {
   if (attachment?.pdf) {
     try {
       const parsed = await pdfParse(Buffer.from(attachment.pdf, "base64"));
-      attachment.text = [attachment.text || "", parsed.text || ""].filter(Boolean).join("\\n");
+      attachment.text = [attachment.text || "", parsed.text || ""].filter(Boolean).join("\n");
       delete attachment.pdf;
       if (!attachment.text.trim()) return res.status(400).json({ error: "No readable text was found in that PDF." });
     } catch {
