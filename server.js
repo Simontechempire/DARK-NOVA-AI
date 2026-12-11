@@ -31,8 +31,8 @@ app.use(express.json({ limit: "12mb" }));
 app.use("/api/", rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 
 const MODEL_PREFERENCES = {
-  groq: ["openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
-  gemini: ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash"]
+  groq: ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+  gemini: ["gemini-3.8-flash"]
 };
 
 async function providerFetch(url, options = {}) {
@@ -54,25 +54,14 @@ async function resolveModel(provider) {
     const data = await providerFetch("https://api.groq.com/openai/v1/models", {
       headers: { Authorization: `Bearer ${key}` }
     });
-    const models = (data.data || []).map(item => item.id).filter(Boolean);
+    const models = (data.data || []).filter(item => item.active !== false).map(item => item.id).filter(Boolean);
     const selected = MODEL_PREFERENCES.groq.find(id => models.includes(id)) || models[0];
     if (!selected) throw new Error("Groq returned no available chat models for this API key.");
     return selected;
   }
 
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("GEMINI_API_KEY is missing in Render Environment.");
-  const data = await providerFetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", {
-    headers: { "x-goog-api-key": key }
-  });
-  const models = (data.models || [])
-    .filter(item => (item.supportedGenerationMethods || []).includes("streamGenerateContent") ||
-                    (item.supportedGenerationMethods || []).includes("generateContent"))
-    .map(item => String(item.name || "").replace(/^models\//, ""))
-    .filter(Boolean);
-  const selected = MODEL_PREFERENCES.gemini.find(id => models.includes(id)) || models[0];
-  if (!selected) throw new Error("Gemini returned no models that support text generation for this API key.");
-  return selected;
+  if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is missing in Render Environment.");
+  return "gemini-3.8-flash";
 }
 
 app.get("/api/health", (_req, res) => res.json({
@@ -109,7 +98,7 @@ async function streamProvider(provider, model, messages, style, attachment, res,
     if (attachment?.text) conversation.push({ role: "user", content: "Attached file content:\n" + attachment.text.slice(0, 30000) });
     body = { model, stream: true, temperature: 0.7, messages: conversation };
   } else {
-    url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
     headers["x-goog-api-key"] = process.env.GEMINI_API_KEY;
     const contents = messages.map((m, index) => ({
       role: m.role === "assistant" ? "model" : "user",
@@ -124,14 +113,7 @@ async function streamProvider(provider, model, messages, style, attachment, res,
     const detail = (await upstream.text()).slice(0, 700);
     throw new Error(`${provider.toUpperCase()} model "${model}" returned HTTP ${upstream.status}: ${detail}`);
   }
-  if (provider === "gemini") {
-    const data = await upstream.json();
-    const generated = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || "";
-    if (!generated) throw new Error("Gemini returned no text. Check whether the prompt was blocked or the model is available.");
-    sendEvent(res, { text: generated });
-    return;
-  }
-  if (!upstream.body) throw new Error("Groq returned an empty response.");
+  if (!upstream.body) throw new Error(`${provider.toUpperCase()} returned an empty response.`);
   const reader = upstream.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
