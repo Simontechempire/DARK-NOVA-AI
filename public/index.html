@@ -4,8 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dark Nova AI - STORM X</title>
-<link rel="stylesheet" href="css/style.css">
+<!-- FIXED: absolute path + version to bust cache -->
+<link rel="stylesheet" href="/css/style.css?v=5.0">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+<!-- EMERGENCY INLINE CSS - if style.css fails, colours still work -->
+<style>
+  body{background:#030804!important;color:#d1ffe8!important}
+  .app{background:#030804!important}
+  .sidebar{background:#040d06!important}
+  .main{background:#030804!important}
+  .topbar{background:#040d06!important}
+  .msg{background:#07110a!important;border:1px solid #1a3a28!important;color:#d1ffe8!important}
+  .msg.user{background:#150f2a!important;border-color:#a78bfa!important}
+  .input-box{background:#000!important;border:1px solid #00ff88!important}
+  .new-chat{background:#00ff88!important;color:#000!important}
+  .persona-btn.active{background:#00ff88!important;color:#000!important}
+  .welcome h1{color:#fff!important}
+</style>
 </head>
 <body>
 <canvas id="matrix"></canvas>
@@ -22,8 +37,6 @@
         New chat
       </button>
     </div>
-
-    <!-- NOVA PROFILE -->
     <div class="nova-profile">
       <img src="https://i.postimg.cc/WbjmGDWZ/file-000000000d7c82109befb98d54d6fd82.png" alt="Dark Nova AI" class="nova-pfp">
       <div class="nova-info">
@@ -32,15 +45,11 @@
       </div>
       <span class="nova-badge">🌑</span>
     </div>
-
-    <!-- LIVE STATS -->
     <div class="mini-stats">
       <div><span>CORE</span><b id="coreStatus">GROQ // FAST</b></div>
       <div><span>LATENCY</span><b id="latency">-- ms</b></div>
       <div><span>UPTIME</span><b id="uptime">00:00</b></div>
     </div>
-
-    <!-- PERSONA -->
     <p class="side-label">PERSONA // SELECT MODE</p>
     <div class="personas" id="personas">
       <button class="persona-btn active" data-style="normal" onclick="setPersona('normal',this)">✨ Normal</button>
@@ -50,8 +59,6 @@
       <button class="persona-btn" data-style="anime" onclick="setPersona('anime',this)">🌸 Anime</button>
       <button class="persona-btn" data-style="storm" onclick="setPersona('storm',this)">🌑 Storm X</button>
     </div>
-
-    <!-- TYPING SPEED -->
     <p class="side-label">TYPING PASSING</p>
     <div class="typing-controls">
       <button class="typing-btn active" onclick="setTypingSpeed(5,this)">⚡ Fast</button>
@@ -59,19 +66,16 @@
       <button class="typing-btn" onclick="setTypingSpeed(30,this)">🐢 Slow</button>
       <button class="typing-btn" onclick="setTypingSpeed(0,this)">⏩ Instant</button>
     </div>
-
     <div class="search-box">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input type="text" id="searchHistory" placeholder="Search">
     </div>
     <p class="side-label">Recent</p>
     <div class="history-list" id="historyList"></div>
-
     <div class="terminal-mini">
       <div class="mini-head">● ● ● system.log</div>
       <div id="sysLog">> initializing dark nova core...<br>> connection secure...<br>> ready.</div>
     </div>
-
     <div class="side-bottom">
       <button class="side-item" id="exportBtn" onclick="exportChat()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -88,7 +92,6 @@
       <p class="founder-tag">🌑 DARK NOVA LABS • STORM X</p>
     </div>
   </aside>
-
   <main class="main">
     <header class="topbar">
       <button class="icon-btn mobile-only" id="menuBtn" aria-label="Menu">
@@ -116,7 +119,6 @@
         <img class="avatar-img" src="https://i.postimg.cc/WbjmGDWZ/file-000000000d7c82109befb98d54d6fd82.png" alt="Nova">
       </div>
     </header>
-
     <div class="chat-area" id="chatArea">
       <div class="welcome" id="welcomeScreen">
         <img src="https://i.postimg.cc/WbjmGDWZ/file-000000000d7c82109befb98d54d6fd82.png" class="welcome-pfp" alt="Nova">
@@ -136,7 +138,6 @@
         <div class="search-wave"><span></span><span></span><span></span><span></span><span></span></div>
       </div>
     </div>
-
     <div class="input-area">
       <div class="input-box">
         <button class="icon-btn" id="plusBtn" aria-label="Add">
@@ -157,7 +158,6 @@
     </div>
   </main>
 </div>
-
 <template id="actionBarTemplate">
   <div class="action-bar">
     <button class="action-btn" data-action="like" aria-label="Like"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M7 10v12H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h3Zm0 12h11.5a2 2 0 0 0 1.9-1.4l2-6A2 2 0 0 0 20.5 14H16l.8-3.6A2 2 0 0 0 14.8 8H13l-1.2-3.6A2 2 0 0 0 9.9 3H9.5a2 2 0 0 0-1.9 1.4L6 10" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
@@ -169,8 +169,8 @@
     <button class="action-btn right" data-action="speak" aria-label="Speak"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 5 6 9H2v6h4l5 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
 </template>
-
-<script src="js/history.js"></script>
-<script src="js/app.js"></script>
+<!-- FIXED: absolute paths -->
+<script src="/js/history.js?v=5.0"></script>
+<script src="/js/app.js?v=5.0"></script>
 </body>
-        </html>
+            </html>
